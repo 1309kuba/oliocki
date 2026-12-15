@@ -2,6 +2,7 @@
 <html lang="pl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kontrola budynków</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f3a5f"><link rel="icon" href="icon-192.png">
 <style>
 body{font-family:system-ui,sans-serif;margin:0;background:#f2f4f7;color:#111}
 header{position:sticky;top:0;background:#1f3a5f;color:#fff;padding:10px 14px;z-index:5}
@@ -22,9 +23,9 @@ button.g{background:#2e9e5b}button.s{background:#6b7785}
 .row{display:flex;gap:8px;margin-top:8px}.row button{flex:1}
 #msg{padding:10px 14px;text-align:center;color:#444}
 </style></head><body>
-<header><h1>Kontrola budynków</h1>
+<header><h1>Kontrola budynków <span id="stat" style="font-size:13px;font-weight:normal"></span></h1>
 <div class="bar">
-<button class="s" onclick="loadData()">🔄 Odśwież</button>
+<button class="s" onclick="loadData(true)">⬇️ Importuj z arkusza</button><button class="g" id="inst" style="display:none" onclick="install()">📲 Zainstaluj</button>
 <button class="s" onclick="locate()">📍 Lokalizacja</button>
 <input id="q" placeholder="Szukaj adresu…" oninput="render()">
 <select id="flt" onchange="render()">
@@ -38,25 +39,35 @@ button.g{background:#2e9e5b}button.s{background:#6b7785}
 const SCRIPT_URL="https://script.google.com/macros/s/AKfycbwKWEQNE4ddh5R5Gj3gXjR4vG3OTr0mJjYmx-EgCM_t1KpMUItp8o-xSYzboQrW_Uk0Ag/exec";
 const KEY="rduh5656";
 /* ==================== */
-let data=[],coords=[],pos=null;
+let data=[],coords=[],pos=null,queue=[],syncing=false,dip=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()};
 const iso=()=>new Date().toISOString().slice(0,10);
 const isoToPl=s=>s.split('-').reverse().join('-');
-async function loadData(){
- try{$('msg').textContent='Wczytywanie danych…';$('msg').style.display='';
+const store=()=>{try{localStorage.db=JSON.stringify(data);localStorage.q=JSON.stringify(queue)}catch(e){alert('Brak miejsca w pamięci urządzenia')}};
+function ui(){$('stat').textContent=(navigator.onLine?'● online':'○ offline')+(queue.length?' · do synchronizacji: '+queue.length:' · zsynchronizowano')}
+function setData(v){data=v;coords=data.map(findCoord)}
+async function sync(){
+ if(syncing||!navigator.onLine||!queue.length){ui();return}
+ syncing=true;
+ try{while(queue.length){const w=queue[0];
+  const r=await fetch(SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({key:KEY,...w})});
+  const j=await r.json();if(j.error)throw new Error(j.error);
+  queue.shift();store();ui()}}
+ catch(e){}
+ syncing=false;ui()}
+async function loadData(manual){
+ if(!navigator.onLine){if(manual)alert('Brak internetu');return}
+ await sync();if(queue.length){if(manual)alert('Najpierw trzeba wysłać zmiany – spróbuj za chwilę');return}
+ try{$('msg').textContent='Import danych…';$('msg').style.display='';
  const r=await fetch(SCRIPT_URL+"?key="+encodeURIComponent(KEY));const j=await r.json();
  if(j.error)throw new Error(j.error);
- data=j.values;coords=data.map(findCoord);$('msg').style.display='none';render()
- }catch(e){$('msg').textContent='Błąd: '+e.message}}
+ setData(j.values);store();$('msg').style.display='none';render()
+ }catch(e){$('msg').textContent=data.length?'':'Błąd: '+e.message;if(data.length)$('msg').style.display='none'}}
+function enqueue(i,c1,c2){queue.push({row:i+1,col:c1+1,values:[data[i].slice(c1,c2+1)]});store();ui();sync()}
 function findCoord(row){const n=v=>typeof v==='number'?v:parseFloat(String(v).replace(',','.'));
  const lon=n(row[4]),lat=n(row[5]);return(isFinite(lat)&&isFinite(lon)&&lat&&lon)?[lat,lon]:null}
-async function push(i,c1,c2){
- try{const r=await fetch(SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain"},
-  body:JSON.stringify({key:KEY,row:i+1,col:c1+1,values:[data[i].slice(c1,c2+1)]})});
-  const j=await r.json();if(j.error)throw new Error(j.error)}
- catch(e){alert('Nie zapisano w arkuszu: '+e.message)}}
 function dist(a,b){const t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]);
  const h=Math.sin(dl/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(h))}
 function locate(){navigator.geolocation.getCurrentPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];render()},()=>alert('Brak dostępu do lokalizacji'),{enableHighAccuracy:true})}
@@ -90,13 +101,20 @@ function card({i,a,s,d}){const r=data[i];
 function nav(i){const c=coords[i];const dest=c?c.join(','):encodeURIComponent(addr(data[i])||data[i][10]);
  location.href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+dest}
 function fill(i,c,v){while(data[i].length<=c)data[i].push('');data[i][c]=v}
-async function saveK(i,v){fill(i,10,v);await push(i,10,10)}
-async function saveNew(i){const who=$('o'+i).value.trim(),d=$('d'+i).value;
+function saveK(i,v){fill(i,10,v);enqueue(i,10,10)}
+function saveNew(i){const who=$('o'+i).value.trim(),d=$('d'+i).value;
  if(!d||!who){alert('Uzupełnij datę i imię i nazwisko');return}
  localStorage.who=who;
  fill(i,11,isoToPl(d));fill(i,12,$('s'+i).value);fill(i,13,$('n'+i).value);fill(i,14,who);
- await push(i,11,14);render()}
-async function mark(i,v){if(!v)return;
- fill(i,15,v==='TAK'?today():'');fill(i,16,v);await push(i,15,16);render()}
-loadData();
+ enqueue(i,11,14);render()}
+function mark(i,v){if(!v)return;
+ fill(i,15,v==='TAK'?today():'');fill(i,16,v);enqueue(i,15,16);render()}
+try{setData(JSON.parse(localStorage.db||'[]'));queue=JSON.parse(localStorage.q||'[]')}catch(e){}
+if(data.length){$('msg').style.display='none';render()}else $('msg').textContent='Brak danych – połącz z internetem i naciśnij „Importuj z arkusza”.';
+ui();loadData();
+addEventListener('online',()=>{ui();loadData()});addEventListener('offline',ui);
+setInterval(sync,30000);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('inst').style.display=''});
+function install(){if(dip){dip.prompt();dip=null;$('inst').style.display='none'}}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
