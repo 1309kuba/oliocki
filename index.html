@@ -26,6 +26,7 @@ button.g{background:#2e9e5b}button.s{background:#6b7785}
 #mapwrap{position:relative;display:none}#mapbox{height:70vh}
 #legend{position:absolute;right:10px;bottom:24px;z-index:1000;background:#fff;padding:8px 10px;border-radius:8px;font-size:13px;box-shadow:0 1px 4px #0005;line-height:1.6}
 #legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+#sum{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:14px}#sum span{background:#ffffff26;border-radius:8px;padding:4px 10px}#sum b{font-size:16px}
 #msg{padding:10px 14px;text-align:center;color:#444}
 </style></head><body>
 <header><h1>Kontrola budynków <span id="stat" style="font-size:13px;font-weight:normal"></span></h1>
@@ -36,7 +37,7 @@ button.g{background:#2e9e5b}button.s{background:#6b7785}
 <select id="flt" onchange="render()">
 <option value="all">Wszystkie</option><option value="new">Do sprawdzenia</option>
 <option value="z">Zakwalifikowane</option><option value="o">Odrzucone</option></select>
-</div></header>
+</div><div id="sum"></div></header>
 <div id="msg">Logowanie…</div>
 <div id="list"></div>
 <div id="mapwrap"><div id="mapbox"></div><div id="legend"><i style="background:#2f6fdf"></i>do sprawdzenia<br><i style="background:#2e9e5b"></i>zakwalifikowane<br><i style="background:#c0392b"></i>odrzucone</div></div>
@@ -82,8 +83,13 @@ const st=s=>{s=String(s||'').trim().toLowerCase();return s.startsWith('zakwal')?
 const isPrzed=r=>/przed grudniem 2026/i.test(String(r[11]));
 const stRow=r=>st(r[12]);
 const addr=r=>[r[1],r[2],r[3]].map(x=>String(x).trim()).filter(Boolean).join(' ');
+function summary(){let z=0,o=0,n=0,m=0;
+ for(let i=1;i<data.length;i++){if(!coords[i])continue;const r=data[i],t=st(r[12]);
+  if(t==='z'){z++;if(String(r[15]||'').trim()!==''||String(r[16]).toUpperCase()==='TAK')m++}else if(t==='o')o++;else if(t==='n')n++}
+ $('sum').innerHTML=`<span>Zakwalifikowane: <b>${z}</b></span><span>Odrzucone: <b>${o}</b></span><span>Do sprawdzenia: <b>${n}</b></span><span>Oznakowane OLiOC: <b>${m}</b> z ${z}</span>`;
+ if(mode==='map')sizeMap()}
 function render(){
- if(!data.length)return;const q=$('q').value.toLowerCase(),f=$('flt').value;let items=[];
+ if(!data.length)return;summary();const q=$('q').value.toLowerCase(),f=$('flt').value;let items=[];
  for(let i=1;i<data.length;i++){const r=data[i];if(!coords[i])continue;
   const a=addr(r)||String(r[10]||''),s=stRow(r);
   if(f==='new'&&s!=='n'||f==='z'&&s!=='z'||f==='o'&&s!=='o')continue;
@@ -136,7 +142,7 @@ function mark(i,v){if(!v)return;
  fill(i,15,v==='TAK'?today():'');fill(i,16,v);enqueue(i,15,16);render()}
 try{setData(JSON.parse(localStorage.db||'[]'));queue=JSON.parse(localStorage.q||'[]')}catch(e){}
 if(data.length){$('msg').style.display='none';render()}else $('msg').textContent='Brak danych – połącz z internetem i naciśnij „Importuj z arkusza”.';
-ui();loadData();
+ui();loadData();if(location.hash==='#mapa')setMode('map');
 addEventListener('online',()=>{ui();loadData()});addEventListener('offline',ui);
 setInterval(sync,30000);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('inst').style.display=''});
