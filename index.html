@@ -76,7 +76,7 @@ const stRow=r=>/przed grudniem 2026/i.test(String(r[11]))&&st(r[12])!=='o'?'z':s
 const addr=r=>[r[1],r[2],r[3]].map(x=>String(x).trim()).filter(Boolean).join(' ');
 function render(){
  if(!data.length)return;const q=$('q').value.toLowerCase(),f=$('flt').value;let items=[];
- for(let i=1;i<data.length;i++){const r=data[i];if(r.every(x=>x===''))continue;
+ for(let i=1;i<data.length;i++){const r=data[i];if(!coords[i])continue;
   const a=addr(r)||String(r[10]||''),s=stRow(r);
   if(f==='new'&&s!=='n'||f==='z'&&s!=='z'||f==='o'&&s!=='o')continue;
   if(q&&!(a+' '+r[10]).toLowerCase().includes(q))continue;
