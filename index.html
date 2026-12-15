@@ -35,8 +35,8 @@ button.g{background:#2e9e5b}button.s{background:#6b7785}
 <div id="list"></div>
 <script>
 /* === KONFIGURACJA === */
-const SCRIPT_URL="https://script.google.com/macros/s/AKfycbwKWEQNE4ddh5R5Gj3gXjR4vG3OTr0mJjYmx-EgCM_t1KpMUItp8o-xSYzboQrW_Uk0Ag/exec";
-const KEY="rduh5656";
+const SCRIPT_URL="WKLEJ_ADRES_WEB_APP";
+const KEY="zmien-to-haslo";
 /* ==================== */
 let data=[],coords=[],pos=null;
 const $=id=>document.getElementById(id);
@@ -61,18 +61,19 @@ function dist(a,b){const t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]);
  const h=Math.sin(dl/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(h))}
 function locate(){navigator.geolocation.getCurrentPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];render()},()=>alert('Brak dostępu do lokalizacji'),{enableHighAccuracy:true})}
 const st=s=>{s=String(s||'').trim().toLowerCase();return s.startsWith('zakwal')?'z':s.startsWith('odrz')?'o':s?'x':'n'};
+const stRow=r=>/przed grudniem 2026/i.test(String(r[11]))&&st(r[12])!=='o'?'z':st(r[12]);
 const addr=r=>[r[1],r[2],r[3]].map(x=>String(x).trim()).filter(Boolean).join(' ');
 function render(){
  if(!data.length)return;const q=$('q').value.toLowerCase(),f=$('flt').value;let items=[];
  for(let i=1;i<data.length;i++){const r=data[i];if(r.every(x=>x===''))continue;
-  const a=addr(r)||String(r[10]||''),s=st(r[12]);
+  const a=addr(r)||String(r[10]||''),s=stRow(r);
   if(f==='new'&&s!=='n'||f==='z'&&s!=='z'||f==='o'&&s!=='o')continue;
   if(q&&!(a+' '+r[10]).toLowerCase().includes(q))continue;
   items.push({i,a,s,d:pos&&coords[i]?dist(pos,coords[i]):null})}
  if(pos)items.sort((x,y)=>(x.d??1e9)-(y.d??1e9));
  $('list').innerHTML=items.map(card).join('')}
 function card({i,a,s,d}){const r=data[i];
- let h=`<div class="card"><h3>${esc(a||'(brak adresu)')}${s==='z'?'<span class="tag z">ZAKWALIFIKOWANY</span>':s==='o'?'<span class="tag o">ODRZUCONY</span>':''}</h3>
+ let h=`<div class="card"><h3>${esc(a||'(brak adresu)')}${st(r[12])==='z'?'<span class="tag z">ZAKWALIFIKOWANY</span>':s==='o'?'<span class="tag o">ODRZUCONY</span>':''}</h3>
  <div class="m">${d!=null?d.toFixed(1)+' km · ':''}${coords[i]?coords[i].join(', '):'brak współrzędnych'}</div>`;
  if(!addr(r))h+=`<label>Pełny adres (kol. K)</label><input value="${esc(r[10]||'')}" onchange="saveK(${i},this.value)">`;
  h+=`<button onclick="nav(${i})">🧭 Nawiguj</button>`;
