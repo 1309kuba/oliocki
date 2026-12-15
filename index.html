@@ -89,7 +89,7 @@ function card({i,a,s,d}){const r=data[i];
  if(!addr(r))h+=`<label>Pełny adres (kol. K)</label><input value="${esc(r[10]||'')}" onchange="saveK(${i},this.value)">`;
  h+=`<button onclick="nav(${i})">🧭 Nawiguj</button>`;
  if(s==='n')h+=`<label>Data sprawdzenia</label><input type="date" id="d${i}" value="${iso()}">
- <label>Status</label><select id="s${i}"><option>ZAKWALIFIKOWANY</option><option>ODRZUCONY</option></select>
+ <label>Status</label><select id="s${i}"><option value="" selected>Wybierz</option><option>ZAKWALIFIKOWANY</option><option>ODRZUCONY</option></select>
  <label>Uwagi / przyczyna odrzucenia</label><textarea id="n${i}" rows="2"></textarea>
  <label>Imię i nazwisko sprawdzającego</label><input id="o${i}" value="${esc(localStorage.who||'')}">
  <div class="row"><button class="g" onclick="saveNew(${i})">Zapisz</button></div>`;
@@ -103,6 +103,7 @@ function nav(i){const c=coords[i];const dest=c?c.join(','):encodeURIComponent(ad
 function fill(i,c,v){while(data[i].length<=c)data[i].push('');data[i][c]=v}
 function saveK(i,v){fill(i,10,v);enqueue(i,10,10)}
 function saveNew(i){const who=$('o'+i).value.trim(),d=$('d'+i).value;
+ if(!$('s'+i).value){alert('Wybierz status');return}
  if(!d||!who){alert('Uzupełnij datę i imię i nazwisko');return}
  localStorage.who=who;
  fill(i,11,isoToPl(d));fill(i,12,$('s'+i).value);fill(i,13,$('n'+i).value);fill(i,14,who);
