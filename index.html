@@ -39,6 +39,7 @@ button.g{background:#2e9e5b}button.s{background:#6b7785}
 const SCRIPT_URL="https://script.google.com/macros/s/AKfycbwKWEQNE4ddh5R5Gj3gXjR4vG3OTr0mJjYmx-EgCM_t1KpMUItp8o-xSYzboQrW_Uk0Ag/exec";
 const KEY="rduh5656";
 /* ==================== */
+localStorage.removeItem('who');
 let data=[],coords=[],pos=null,queue=[],syncing=false,dip=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -91,7 +92,7 @@ function card({i,a,s,d}){const r=data[i];
  if(s==='n')h+=`<label>Data sprawdzenia</label><input type="date" id="d${i}" value="${iso()}">
  <label>Status</label><select id="s${i}"><option value="" selected>Wybierz</option><option>ZAKWALIFIKOWANY</option><option>ODRZUCONY</option></select>
  <label>Uwagi / przyczyna odrzucenia</label><textarea id="n${i}" rows="2"></textarea>
- <label>Imię i nazwisko sprawdzającego</label><input id="o${i}" value="${esc(localStorage.who||'')}">
+ <label>Imię i nazwisko sprawdzającego</label><input id="o${i}" value="">
  <div class="row"><button class="g" onclick="saveNew(${i})">Zapisz</button></div>`;
  if(s==='z'){const yes=String(r[15]||'').trim()!==''||String(r[16]).toUpperCase()==='TAK';
   h+=`<label>Czy budynek został oznakowany OLiOC?</label>
@@ -105,7 +106,7 @@ function saveK(i,v){fill(i,10,v);enqueue(i,10,10)}
 function saveNew(i){const who=$('o'+i).value.trim(),d=$('d'+i).value;
  if(!$('s'+i).value){alert('Wybierz status');return}
  if(!d||!who){alert('Uzupełnij datę i imię i nazwisko');return}
- localStorage.who=who;
+ 
  fill(i,11,isoToPl(d));fill(i,12,$('s'+i).value);fill(i,13,$('n'+i).value);fill(i,14,who);
  enqueue(i,11,14);render()}
 function mark(i,v){if(!v)return;
