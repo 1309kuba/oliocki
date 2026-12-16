@@ -3,44 +3,106 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kontrola budynków</title>
 <link rel="stylesheet" href="leaflet.css"><script src="leaflet.js"></script>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f3a5f"><link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff"><link rel="icon" href="icon-192.png">
 <style>
-body{font-family:system-ui,sans-serif;margin:0;background:#f2f4f7;color:#111}
-header{position:sticky;top:0;background:#1f3a5f;color:#fff;padding:10px 14px;z-index:5}
-header h1{font-size:18px;margin:0 0 8px}
-.bar{display:flex;gap:8px;flex-wrap:wrap}
-input,select,textarea,button{font-size:16px;padding:10px;border-radius:8px;border:1px solid #bbb;box-sizing:border-box}
-button{background:#2f6fdf;color:#fff;border:0;cursor:pointer}
-button.g{background:#2e9e5b}button.s{background:#6b7785}
-.bar input,.bar select{flex:1;min-width:140px}
-#list{padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
-.card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 4px #0003}
-.card h3{margin:0 0 4px;font-size:17px}
-.m{color:#555;font-size:14px;margin-bottom:8px}
-.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;color:#fff;background:#888;margin-left:6px}
-.tag.z{background:#2e9e5b}.tag.o{background:#c0392b}
-.card label{display:block;font-size:13px;margin:8px 0 2px;color:#444}
-.card input,.card select,.card textarea{width:100%}
-.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1}
-.leaflet-popup-content{margin:8px!important;width:300px!important}.leaflet-popup-content .card{box-shadow:none;padding:6px}
-#mapwrap{position:relative;display:none}#mapbox{height:70vh}
-#legend{position:absolute;right:10px;bottom:24px;z-index:1000;background:#fff;padding:8px 10px;border-radius:8px;font-size:13px;box-shadow:0 1px 4px #0005;line-height:1.6}
-#legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-#sum{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:14px}#sum span{background:#ffffff26;border-radius:8px;padding:4px 10px}#sum b{font-size:16px}
-#msg{padding:10px 14px;text-align:center;color:#444}
+:root{--bg:#EDF0EE;--surface:#fff;--ink:#14202B;--muted:#5A6672;--line:#D8DEE2;--n:#2563EB;--z:#15803D;--o:#C62828;--r:14px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Roboto,"Segoe UI",system-ui,-apple-system,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
+
+header.top{position:sticky;top:0;z-index:1100;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 16px 12px}
+.row1{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+h1{font-size:20px;line-height:1.2;margin:0 8px 0 0;font-weight:700;letter-spacing:-.01em}
+.search{flex:1 1 240px;min-width:0}
+.search input{width:100%;height:46px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+.btn{min-height:46px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn:active{transform:translateY(1px)}
+.seg{display:inline-flex;background:#E1E7E4;border-radius:12px;padding:3px}
+.seg button{border:0;background:none;min-height:40px;padding:0 18px;border-radius:9px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #14202b33}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+.pill::before{content:"";width:9px;height:9px;border-radius:50%;background:#0F766E}
+.pill.pend{color:#92400E}.pill.pend::before{background:#D97706}
+.pill.off::before{background:#8A949E}
+.menu{position:relative}
+.menu summary{list-style:none;padding:0;width:46px}
+.menu summary::-webkit-details-marker{display:none}
+.menu-pop{position:absolute;right:0;top:54px;min-width:250px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:6px;box-shadow:0 10px 28px #14202b2e}
+.menu-pop button{display:block;width:100%;text-align:left;border:0;background:none;padding:13px 12px;border-radius:9px;font-weight:500;cursor:pointer}
+.menu-pop button:active,.menu-pop button:hover{background:var(--bg)}
+
+#sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.chip{display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 12px;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;text-align:left;cursor:pointer}
+.chip i{width:10px;height:10px;border-radius:50%;flex:none}
+.chip b{font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+.chip span{font-size:13px;line-height:1.2;color:var(--muted)}
+.chip.on{border-color:var(--ink);background:#F4F7F5}
+.prog{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:50px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px}
+.prog .pt{display:flex;align-items:baseline;gap:6px;font-size:13px;color:var(--muted)}
+.prog .pt b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.prog .bar{height:6px;border-radius:3px;background:#E1E7E4;overflow:hidden}
+.prog .bar div{height:100%;background:var(--ink)}
+@media(max-width:760px){#sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#msg{max-width:1500px;margin:16px auto 0;padding:0 16px;color:var(--muted)}
+#list{max-width:1500px;margin:0 auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px;align-items:start}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:48px 16px}
+
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 16px 22px;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c,#8A949E)}
+.c-n{--c:var(--n)}.c-z{--c:var(--z)}.c-o{--c:var(--o)}
+.card h3{margin:0;font-size:18px;line-height:1.3;font-weight:700}
+.ch-meta{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:6px}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+.st::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#8A949E)}
+.dist{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.card>.btn{width:100%;margin-top:14px}
+.note{margin:10px 0 0;font-size:14px;color:var(--muted)}
+.form{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f{display:block;margin-top:12px}.form .f{margin:0}
+.f>span{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:5px}
+.f input,.f select,.f textarea{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.f textarea{resize:vertical}
+.oli{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.oli>span{display:block;font-weight:600;margin-bottom:8px}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.yn button{min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
+.yn button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.oli .dt{margin:8px 0 0;font-size:14px;color:var(--muted)}
+
+#mapwrap{display:none;position:relative}
+#mapbox{height:70vh}
+#legend{position:absolute;left:12px;bottom:28px;z-index:1000;background:#fffffff2;padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:13px;display:grid;gap:6px}
+#legend div{display:flex;align-items:center;gap:8px}
+#legend i{width:10px;height:10px;border-radius:50%}
+.leaflet-container{font-family:inherit}
+.leaflet-popup-content-wrapper{border-radius:var(--r);padding:0}
+.leaflet-popup-content{margin:0!important;width:330px!important}
+.leaflet-popup-content .card{border:0;border-radius:var(--r)}
 </style></head><body>
-<header><h1>Kontrola budynków <span id="stat" style="font-size:13px;font-weight:normal"></span></h1>
-<div class="bar">
-<button class="s" onclick="loadData(true)">⬇️ Importuj z arkusza</button><button class="g" id="inst" style="display:none" onclick="install()">📲 Zainstaluj</button>
-<button class="s" onclick="locate()">📍 Lokalizacja</button><button class="s" id="tog" onclick="setMode(mode==='list'?'map':'list')">🗺️ Mapa</button>
-<input id="q" placeholder="Szukaj adresu…" oninput="render()">
-<select id="flt" onchange="render()">
-<option value="all">Wszystkie</option><option value="new">Do sprawdzenia</option>
-<option value="z">Zakwalifikowane</option><option value="o">Odrzucone</option></select>
-</div><div id="sum"></div></header>
-<div id="msg">Logowanie…</div>
+<header class="top">
+ <div class="row1">
+  <h1>Kontrola budynków</h1>
+  <div class="search"><input id="q" type="search" placeholder="Szukaj adresu" aria-label="Szukaj adresu" oninput="render()"></div>
+  <button class="btn" onclick="locate()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>Lokalizacja</button>
+  <div class="seg"><button id="segL" class="on" onclick="setMode('list')">Lista</button><button id="segM" onclick="setMode('map')">Mapa</button></div>
+  <span id="stat" class="pill"></span>
+  <details id="menu" class="menu"><summary class="btn" aria-label="Więcej opcji"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></summary>
+   <div class="menu-pop">
+    <button onclick="menuDo(loadData,true)">Importuj z arkusza</button>
+    <button onclick="menuDo(exportKml)">Eksport do Map Google</button>
+    <button id="inst" style="display:none" onclick="menuDo(install)">Zainstaluj aplikację</button>
+   </div></details>
+ </div>
+ <div id="sum"></div>
+</header>
+<div id="msg">Wczytywanie danych…</div>
 <div id="list"></div>
-<div id="mapwrap"><div id="mapbox"></div><div id="legend"><i style="background:#2f6fdf"></i>do sprawdzenia<br><i style="background:#2e9e5b"></i>zakwalifikowane<br><i style="background:#c0392b"></i>odrzucone</div></div>
+<div id="mapwrap"><div id="mapbox"></div><div id="legend"><div><i style="background:var(--n)"></i>Do sprawdzenia</div><div><i style="background:var(--z)"></i>Zakwalifikowany</div><div><i style="background:var(--o)"></i>Odrzucony</div></div></div>
 <script>
 /* === KONFIGURACJA === */
 const SCRIPT_URL="https://script.google.com/macros/s/AKfycbwKWEQNE4ddh5R5Gj3gXjR4vG3OTr0mJjYmx-EgCM_t1KpMUItp8o-xSYzboQrW_Uk0Ag/exec";
@@ -54,7 +116,13 @@ const today=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+'
 const iso=()=>new Date().toISOString().slice(0,10);
 const isoToPl=s=>s.split('-').reverse().join('-');
 const store=()=>{try{localStorage.db=JSON.stringify(data);localStorage.q=JSON.stringify(queue)}catch(e){alert('Brak miejsca w pamięci urządzenia')}};
-function ui(){$('stat').textContent=(navigator.onLine?'● online':'○ offline')+(queue.length?' · do synchronizacji: '+queue.length:' · zsynchronizowano')}
+let flt='all';
+function ui(){const el=$('stat'),off=!navigator.onLine;
+ el.className='pill'+(queue.length?' pend':off?' off':'');
+ el.textContent=queue.length?'Do wysłania: '+queue.length+(off?' · offline':''):off?'Offline':'Zsynchronizowano'}
+function menuDo(fn,a){$('menu').open=false;fn(a)}
+addEventListener('click',e=>{if(!e.target.closest('#menu'))$('menu').open=false});
+function setFlt(v){flt=flt===v?'all':v;render()}
 function setData(v){data=v;coords=data.map(findCoord)}
 async function sync(){
  if(syncing||!navigator.onLine||!queue.length){ui();return}
@@ -81,64 +149,88 @@ function dist(a,b){const t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]);
 function locate(){navigator.geolocation.getCurrentPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];render();if(mode==='map')map.setView(pos,15)},()=>alert('Brak dostępu do lokalizacji'),{enableHighAccuracy:true})}
 const st=s=>{s=String(s||'').trim().toLowerCase();return s.startsWith('zakwal')?'z':s.startsWith('odrz')?'o':s?'x':'n'};
 const isPrzed=r=>/przed grudniem 2026/i.test(String(r[11]));
-const stRow=r=>st(r[12]);
 const addr=r=>[r[1],r[2],r[3]].map(x=>String(x).trim()).filter(Boolean).join(' ');
 function summary(){let z=0,o=0,n=0,m=0;
  for(let i=1;i<data.length;i++){if(!coords[i])continue;const r=data[i],t=st(r[12]);
   if(t==='z'){z++;if(String(r[15]||'').trim()!==''||String(r[16]).toUpperCase()==='TAK')m++}else if(t==='o')o++;else if(t==='n')n++}
- $('sum').innerHTML=`<span>Zakwalifikowane: <b>${z}</b></span><span>Odrzucone: <b>${o}</b></span><span>Do sprawdzenia: <b>${n}</b></span><span>Oznakowane OLiOC: <b>${m}</b> z ${z}</span>`;
+ const c=(k,col,num,lab)=>`<button class="chip${flt===k?' on':''}" aria-pressed="${flt===k}" onclick="setFlt('${k}')"><i style="background:${col}"></i><b>${num}</b><span>${lab}</span></button>`;
+ $('sum').innerHTML=c('n','var(--n)',n,'Do sprawdzenia')+c('z','var(--z)',z,'Zakwalifikowane')+c('o','var(--o)',o,'Odrzucone')
+  +`<div class="prog"><div class="pt"><span>Oznakowane OLiOC</span><b>${m}</b><span>z ${z}</span></div><div class="bar"><div style="width:${z?Math.round(m/z*100):0}%"></div></div></div>`;
  if(mode==='map')sizeMap()}
 function render(){
- if(!data.length)return;summary();const q=$('q').value.toLowerCase(),f=$('flt').value;let items=[];
+ if(!data.length)return;summary();const q=$('q').value.toLowerCase();let items=[];
  for(let i=1;i<data.length;i++){const r=data[i];if(!coords[i])continue;
-  const a=addr(r)||String(r[10]||''),s=stRow(r);
-  if(f==='new'&&s!=='n'||f==='z'&&s!=='z'||f==='o'&&s!=='o')continue;
+  const a=addr(r)||String(r[10]||''),s=st(r[12]);
+  if(flt!=='all'&&s!==flt)continue;
   if(q&&!(a+' '+r[10]).toLowerCase().includes(q))continue;
   items.push({i,a,s,d:pos&&coords[i]?dist(pos,coords[i]):null})}
  if(pos)items.sort((x,y)=>(x.d??1e9)-(y.d??1e9));
- if(mode==='map')renderMap(items);else $('list').innerHTML=items.map(card).join('')}
-function card({i,a,s,d}){const r=data[i];
- let h=`<div class="card"><h3>${esc(a||'(brak adresu)')}${st(r[12])==='z'?'<span class="tag z">ZAKWALIFIKOWANY</span>':s==='o'?'<span class="tag o">ODRZUCONY</span>':''}</h3>
- <div class="m">${d!=null?d.toFixed(1)+' km · ':''}${coords[i]?coords[i].join(', '):'brak współrzędnych'}</div>`;
- if(!addr(r))h+=`<label>Pełny adres (kol. K)</label><input value="${esc(r[10]||'')}" onchange="saveK(${i},this.value)">`;
- h+=`<button onclick="nav(${i})">🧭 Nawiguj</button>`;
- if(s==='n'&&!isPrzed(r))h+=`<label>Data sprawdzenia</label><input type="date" id="d${i}" value="${iso()}">
- <label>Status</label><select id="s${i}"><option value="" selected>Wybierz</option><option>ZAKWALIFIKOWANY</option><option>ODRZUCONY</option></select>
- <label>Uwagi / przyczyna odrzucenia</label><textarea id="n${i}" rows="2"></textarea>
- <label>Imię i nazwisko sprawdzającego</label><input id="o${i}" value="">
- <div class="row"><button class="g" onclick="saveNew(${i})">Zapisz</button></div>`;
- if(s==='z'&&!isPrzed(r)){const yes=String(r[15]||'').trim()!==''||String(r[16]).toUpperCase()==='TAK';
-  h+=`<label>Czy budynek został oznakowany OLiOC?</label>
- <select onchange="mark(${i},this.value)"><option value="">— wybierz —</option><option value="TAK"${yes?' selected':''}>TAK</option><option value="NIE"${!yes&&String(r[16]).toUpperCase()==='NIE'?' selected':''}>NIE</option></select>
- ${r[15]?`<div class="m">Data oznakowania: ${esc(r[15])}</div>`:''}`}
- return h+'</div>'}
+ if(mode==='map')renderMap(items);
+ else $('list').innerHTML=items.length?items.map(card).join(''):'<p class="empty">Brak adresów dla tego filtra. Wyczyść wyszukiwanie albo wybierz inny status.</p>'}
+const ICON_NAV='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>';
+const SL={n:'Do sprawdzenia',z:'Zakwalifikowany',o:'Odrzucony'};
+function card({i,a,s,d}){const r=data[i],t=st(r[12]),przed=isPrzed(r);
+ const label=SL[t]||String(r[12]);
+ const showForm=t==='n'&&!przed,showOli=t==='z'||(przed&&t!=='o');
+ let h=`<article class="card c-${t}"><h3>${esc(a||'Adres bez nazwy')}</h3>
+ <div class="ch-meta"><span class="st">${esc(label)}</span>${d!=null?`<span class="dist">${d.toFixed(1).replace('.',',')} km</span>`:''}</div>`;
+ if(przed)h+=`<p class="note">Sprawdzony przed grudniem 2026. Zaznacz tylko oznakowanie OLiOC.</p>`;
+ if(!addr(r))h+=`<label class="f"><span>Pełny adres</span><input value="${esc(r[10]||'')}" onchange="saveK(${i},this.value)"></label>`;
+ h+=`<button class="btn primary" onclick="nav(${i})">${ICON_NAV}Nawiguj</button>`;
+ if(showForm)h+=`<div class="form"><div class="grid2">
+  <label class="f"><span>Data sprawdzenia</span><input type="date" id="d${i}" value="${iso()}"></label>
+  <label class="f"><span>Status</span><select id="s${i}"><option value="" selected>Wybierz</option><option>ZAKWALIFIKOWANY</option><option>ODRZUCONY</option></select></label></div>
+  <label class="f"><span>Uwagi / przyczyna odrzucenia</span><textarea id="n${i}" rows="2"></textarea></label>
+  <label class="f"><span>Imię i nazwisko sprawdzającego</span><input id="o${i}" autocomplete="off"></label>
+  <button class="btn primary" onclick="saveNew(${i})">Zapisz</button></div>`;
+ if(showOli){const yes=String(r[15]||'').trim()!==''||String(r[16]).toUpperCase()==='TAK',no=!yes&&String(r[16]).toUpperCase()==='NIE';
+  h+=`<div class="oli"><span>Czy budynek został oznakowany OLiOC?</span>
+  <div class="yn"><button class="${yes?'on':''}" aria-pressed="${yes}" onclick="mark(${i},'TAK')">TAK</button><button class="${no?'on':''}" aria-pressed="${no}" onclick="mark(${i},'NIE')">NIE</button></div>
+  ${r[15]?`<p class="dt">Data oznakowania: ${esc(r[15])}</p>`:''}</div>`}
+ return h+'</article>'}
 
 let mode='list',map=null,layer=null,fitted=false;
-const PINC={n:'#2f6fdf',z:'#2e9e5b',o:'#c0392b',x:'#888'};
+const PINC={n:'#2563EB',z:'#15803D',o:'#C62828',x:'#8A949E'};
 function pin(c){return L.divIcon({className:'',html:`<svg width="30" height="40" viewBox="0 0 30 40"><path d="M15 0C6.7 0 0 6.7 0 15c0 11 15 25 15 25s15-14 15-25C30 6.7 23.3 0 15 0z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5.5" fill="#fff"/></svg>`,iconSize:[30,40],iconAnchor:[15,40],popupAnchor:[0,-36]})}
 function sizeMap(){$('mapbox').style.height=Math.max(300,innerHeight-document.querySelector('header').offsetHeight)+'px';if(map)map.invalidateSize()}
 function setMode(m){mode=m;$('list').style.display=m==='list'?'':'none';$('mapwrap').style.display=m==='map'?'block':'none';
- $('tog').textContent=m==='list'?'🗺️ Mapa':'📋 Lista';
+ $('segL').classList.toggle('on',m==='list');$('segM').classList.toggle('on',m==='map');
  if(m==='map'){if(!map){map=L.map('mapbox').setView([52.23,21.01],11);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map)}
   sizeMap()}
  render()}
 function renderMap(items){layer.clearLayers();const b=[];
- items.forEach(it=>{const m=L.marker(coords[it.i],{icon:pin(PINC[st(data[it.i][12])]||PINC.x)}).bindPopup(()=>card(it),{maxWidth:320,maxHeight:360}).addTo(layer);b.push(coords[it.i])});
+ items.forEach(it=>{L.marker(coords[it.i],{icon:pin(PINC[st(data[it.i][12])]||PINC.x)}).bindPopup(()=>card(it),{maxWidth:340,maxHeight:380}).addTo(layer);b.push(coords[it.i])});
  if(pos)L.circleMarker(pos,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(layer);
  if(!fitted&&b.length){map.fitBounds(b,{padding:[30,30]});fitted=true}}
 addEventListener('resize',sizeMap);
+function exportKml(){
+ if(!data.length){alert('Brak danych');return}
+ const x=v=>String(v==null?'':v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ const ic={n:'blu',z:'grn',o:'red'},nm={n:'Do sprawdzenia',z:'ZAKWALIFIKOWANY',o:'ODRZUCONY'};
+ let o='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Kontrola budynków</name>';
+ for(const t in ic)o+=`<Style id="${t}"><IconStyle><Icon><href>http://maps.google.com/mapfiles/kml/paddle/${ic[t]}-circle.png</href></Icon></IconStyle></Style>`;
+ for(let i=1;i<data.length;i++){if(!coords[i])continue;const r=data[i],t=st(r[12])==='z'?'z':st(r[12])==='o'?'o':'n';
+  const a=addr(r)||String(r[10]||'');
+  const oli=(String(r[15]||'').trim()!==''||String(r[16]).toUpperCase()==='TAK')?'TAK, '+r[15]:(String(r[16]).toUpperCase()==='NIE'?'NIE':'');
+  const desc=`Status: ${nm[t]}\nData sprawdzenia: ${r[11]||''}\nUwagi: ${r[13]||''}\nSprawdzający: ${r[14]||''}\nOznakowany OLiOC: ${oli}`;
+  o+=`<Placemark><name>${x(a)}</name><description>${x(desc)}</description><styleUrl>#${t}</styleUrl><Point><coordinates>${coords[i][1]},${coords[i][0]},0</coordinates></Point></Placemark>`}
+ o+='</Document></kml>';
+ const u=URL.createObjectURL(new Blob([o],{type:'application/vnd.google-earth.kml+xml'}));
+ const a=document.createElement('a');a.href=u;a.download='budynki.kml';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 function nav(i){const c=coords[i];const dest=c?c.join(','):encodeURIComponent(addr(data[i])||data[i][10]);
  location.href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+dest}
+function fill(i,c,v){while(data[i].length<=c)data[i].push('');data[i][c]=v}
+function saveK(i,v){fill(i,10,v);enqueue(i,10,10)}
 function fill(i,c,v){while(data[i].length<=c)data[i].push('');data[i][c]=v}
 function saveK(i,v){fill(i,10,v);enqueue(i,10,10)}
 function saveNew(i){const who=$('o'+i).value.trim(),d=$('d'+i).value;
  if(!$('s'+i).value){alert('Wybierz status');return}
  if(!d||!who){alert('Uzupełnij datę i imię i nazwisko');return}
- 
  fill(i,11,isoToPl(d));fill(i,12,$('s'+i).value);fill(i,13,$('n'+i).value);fill(i,14,who);
  enqueue(i,11,14);render()}
-function mark(i,v){if(!v)return;
+function mark(i,v){const r=data[i],yes=String(r[15]||'').trim()!==''||String(r[16]).toUpperCase()==='TAK';
+ if(v==='TAK'&&yes)return;
  fill(i,15,v==='TAK'?today():'');fill(i,16,v);enqueue(i,15,16);render()}
 try{setData(JSON.parse(localStorage.db||'[]'));queue=JSON.parse(localStorage.q||'[]')}catch(e){}
 if(data.length){$('msg').style.display='none';render()}else $('msg').textContent='Brak danych – połącz z internetem i naciśnij „Importuj z arkusza”.';
