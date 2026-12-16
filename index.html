@@ -219,7 +219,7 @@ function exportKml(){
  const u=URL.createObjectURL(new Blob([o],{type:'application/vnd.google-earth.kml+xml'}));
  const a=document.createElement('a');a.href=u;a.download='budynki.kml';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 function nav(i){const c=coords[i];const dest=c?c.join(','):encodeURIComponent(addr(data[i])||data[i][10]);
- location.href='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+dest}
+ window.open('https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+dest,'_blank','noopener')}
 function fill(i,c,v){while(data[i].length<=c)data[i].push('');data[i][c]=v}
 function saveK(i,v){fill(i,10,v);enqueue(i,10,10)}
 function fill(i,c,v){while(data[i].length<=c)data[i].push('');data[i][c]=v}
