@@ -149,7 +149,7 @@ function dist(a,b){const t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]);
 function locate(){navigator.geolocation.getCurrentPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];render();if(mode==='map')map.setView(pos,15)},()=>alert('Brak dostępu do lokalizacji'),{enableHighAccuracy:true})}
 const st=s=>{s=String(s||'').trim().toLowerCase();return s.startsWith('zakwal')?'z':s.startsWith('odrz')?'o':s?'x':'n'};
 const isPrzed=r=>/przed grudniem 2026/i.test(String(r[11]));
-const addr=r=>[r[1],r[2],r[3]].map(x=>String(x).trim()).filter(Boolean).join(' ');
+const addr=r=>{const t=[r[2],r[3]].map(x=>String(x).trim()).filter(Boolean).join(' ');return t||String(r[1]).trim()};
 function summary(){let z=0,o=0,n=0,m=0;
  for(let i=1;i<data.length;i++){if(!coords[i])continue;const r=data[i],t=st(r[12]);
   if(t==='z'){z++;if(String(r[15]||'').trim()!==''||String(r[16]).toUpperCase()==='TAK')m++}else if(t==='o')o++;else if(t==='n')n++}
@@ -162,7 +162,7 @@ function render(){
  for(let i=1;i<data.length;i++){const r=data[i];if(!coords[i])continue;
   const a=addr(r)||String(r[10]||''),s=st(r[12]);
   if(flt!=='all'&&s!==flt)continue;
-  if(q&&!(a+' '+r[10]).toLowerCase().includes(q))continue;
+  if(q&&!(a+' '+r[1]+' '+r[10]).toLowerCase().includes(q))continue;
   items.push({i,a,s,d:pos&&coords[i]?dist(pos,coords[i]):null})}
  if(pos)items.sort((x,y)=>(x.d??1e9)-(y.d??1e9));
  if(mode==='map')renderMap(items);
