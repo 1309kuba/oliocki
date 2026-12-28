@@ -2,7 +2,7 @@
 <html lang="pl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kontrola budynków</title>
-<link rel="stylesheet" href="leaflet.css"><script src="leaflet.js"></script>
+<link rel="stylesheet" href="leaflet.css"><script src="leaflet.js"></script><script src="pomoc.js"></script>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#E8EDF1" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0A1016" media="(prefers-color-scheme: dark)"><link rel="icon" href="icon-192.png">
 <style>
 :root{color-scheme:light dark;--ink:#0F1923;--on-ink:#fff;--muted:#56626F;--n:#2563EB;--z:#15803D;--o:#C62828;
@@ -111,6 +111,35 @@ h1{font-size:20px;line-height:1.2;margin:0 8px 0 4px;font-weight:700;letter-spac
 @media(prefers-color-scheme:dark){
 .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9)}
 .pill::before{background:#2DD4BF}.pill.pend{color:#FBBF24}.pill.pend::before{background:#F59E0B}.pill.off::before{background:#7B8794}}
+
+#help{position:fixed;inset:0;z-index:2000;display:none}
+.qm{flex:none;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-size:15px;font-weight:800;line-height:1}
+.hs-back{position:absolute;inset:0;background:#0a101666}
+.hs-panel{position:absolute;inset:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));max-width:820px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;border-radius:28px;background:var(--g2);border:1px solid var(--gb);box-shadow:inset 0 1px 0 var(--hl),0 20px 50px #0f192344;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+.hs-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 8px}
+.hs-head h2{margin:0;font-size:24px;letter-spacing:-.015em}
+.hs-body{overflow:auto;overscroll-behavior:contain;padding:4px 14px 24px}
+.hs-intro{margin:4px 4px 8px;font-size:18px;color:var(--muted)}
+.hq{border-radius:20px;background:var(--g);border:1px solid var(--gb);margin:10px 0;box-shadow:inset 0 1px 0 var(--hl)}
+.hq summary{list-style:none;cursor:pointer;padding:16px 18px;font-size:19px;font-weight:700;display:flex;align-items:center;gap:12px;letter-spacing:-.01em}
+.hq summary::-webkit-details-marker{display:none}
+.hq summary::after{content:"";margin-left:auto;width:10px;height:10px;border-right:3px solid var(--muted);border-bottom:3px solid var(--muted);transform:rotate(45deg);transition:transform .25s ease;flex:none}
+.hq[open] summary::after{transform:rotate(-135deg)}
+.hn{flex:none;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-size:16px}
+.hb{padding:0 18px 18px}
+.hqh{padding:16px 18px 4px;font-size:19px;font-weight:700;display:flex;align-items:center;gap:12px;letter-spacing:-.01em}
+.hqh+.hb .vid{margin-top:12px}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s;display:grid;gap:12px}
+.steps li{counter-increment:s;position:relative;padding-left:44px;font-size:18px;line-height:1.5}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--field);border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:16px}
+.steps b{font-weight:700;background:var(--field);padding:1px 7px;border-radius:8px;border:1px solid var(--line);white-space:nowrap}
+.vid{margin-top:18px}
+.vid video,.vid iframe{width:100%;border:0;border-radius:18px;background:#000;display:block}
+.vid iframe{aspect-ratio:16/9}
+.vplay{width:100%;min-height:64px;font-size:18px}
+.vbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.vs{flex:1 1 200px;font-size:15px;color:var(--muted)}
+.vsm{display:block;margin-top:6px;font-size:14px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <header class="top">
@@ -118,6 +147,7 @@ h1{font-size:20px;line-height:1.2;margin:0 8px 0 4px;font-weight:700;letter-spac
   <h1>Kontrola budynków</h1>
   <div class="search"><input id="q" type="search" placeholder="Szukaj adresu" aria-label="Szukaj adresu" oninput="deb()"></div>
   <button class="btn" onclick="locate()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>Lokalizacja</button>
+  <button class="btn" onclick="openHelp()"><span class="qm" aria-hidden="true">?</span>Pomoc</button>
   <div class="seg" id="seg"><button id="segL" class="on" onclick="setMode('list')">Lista</button><button id="segM" onclick="setMode('map')">Mapa</button></div>
   <span id="stat" class="pill"></span>
   <div id="menu" class="menu"><button class="btn" id="mbtn" onclick="toggleMenu(event)" aria-label="Więcej opcji" aria-expanded="false" style="width:46px;padding:0"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
@@ -129,13 +159,16 @@ h1{font-size:20px;line-height:1.2;margin:0 8px 0 4px;font-weight:700;letter-spac
  </div>
  <div id="sum"></div>
 </header>
+<div id="help" role="dialog" aria-modal="true" aria-label="Instrukcja"><div class="hs-back" onclick="closeHelp()"></div>
+ <div class="hs-panel"><div class="hs-head"><h2>Jak to działa?</h2><button class="btn primary" onclick="closeHelp()">Zamknij</button></div>
+ <div class="hs-body" id="hsb"></div></div></div>
 <div id="msg">Wczytywanie danych…</div>
 <div id="list" class="show"></div>
 <div id="mapwrap"><div id="mapbox"></div><div id="legend"><div><i style="background:var(--n)"></i>Do sprawdzenia</div><div><i style="background:var(--z)"></i>Zakwalifikowany</div><div><i style="background:var(--o)"></i>Odrzucony</div><label class="lg"><input type="checkbox" id="nt" onchange="toggleNotes(this.checked)">Pokaż uwagi na mapie</label></div></div>
 <script>
 /* === KONFIGURACJA === */
-const SCRIPT_URL="https://script.google.com/macros/s/AKfycbwKWEQNE4ddh5R5Gj3gXjR4vG3OTr0mJjYmx-EgCM_t1KpMUItp8o-xSYzboQrW_Uk0Ag/exec";
-const KEY="rduh5656";
+const SCRIPT_URL="WKLEJ_ADRES_WEB_APP";
+const KEY="zmien-to-haslo";
 /* ==================== */
 localStorage.removeItem('who');
 let data=[],coords=[],pos=null,queue=[],syncing=false,dip=null;
@@ -270,6 +303,59 @@ function exportKml(){
  o+='</Document></kml>';
  const u=URL.createObjectURL(new Blob([o],{type:'application/vnd.google-earth.kml+xml'}));
  const a=document.createElement('a');a.href=u;a.download='budynki.kml';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+
+/* ===== INSTRUKCJA ===== */
+const VC='budynki-video';
+const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const uAbs=src=>new URL(src,location.href).href;
+let helpBuilt=false;
+function vidHTML(v,i){
+ if(!v)return'';
+ if(v.type==='youtube')return`<div class="vid"><button class="btn primary vplay" onclick="playYT('${esc(v.id)}',this)">▶ Obejrzyj film</button><span class="vsm">Film z YouTube. Potrzebny internet.</span></div>`;
+ if(v.type==='file')return`<div class="vid" data-src="${esc(v.src)}"><video controls playsinline preload="none" src="${esc(v.src)}"${v.poster?` poster="${esc(v.poster)}"`:''}></video>
+  <div class="vbar"><span class="vs">Sprawdzam…</span><button class="btn vb" onclick="vToggle(this)">…</button></div></div>`;
+ return''}
+function playYT(id,b){if(!navigator.onLine){alert('Ten film potrzebuje internetu.');return}
+ const w=b.parentNode;w.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&autoplay=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="Film"></iframe>`}
+function buildHelp(){const H=typeof HELP!=='undefined'?HELP:[];
+ const hasFiles=H.some(x=>x.video&&x.video.type==='file');
+ $('hsb').innerHTML=(hasFiles?`<div class="vbar" style="margin:0 4px 6px"><button class="btn primary" onclick="vAll()">Pobierz wszystkie filmy</button><span class="vs" id="vall"></span></div>`:'')
+  +H.map((x,n)=>x.steps
+   ?`<details class="hq" name="help"><summary><span class="hn">${n+1}</span>${esc(x.t)}</summary><div class="hb"><ol class="steps">${x.steps.map(t=>`<li>${fmt(t)}</li>`).join('')}</ol>${vidHTML(x.video,n)}</div></details>`
+   :`<section class="hq"><div class="hqh"><span class="hn">${n+1}</span>${esc(x.t)}</div><div class="hb">${vidHTML(x.video,n)}</div></section>`).join('');
+ helpBuilt=true;vHydrate()}
+function openHelp(){if(!helpBuilt)buildHelp();const h=$('help');h.style.display='block';
+ const p=h.querySelector('.hs-panel');p.classList.remove('show');void p.offsetWidth;p.classList.add('show');
+ document.body.style.overflow='hidden';history.pushState({h:1},'');vHydrate()}
+function hideHelp(){$('help').style.display='none';document.body.style.overflow='';document.querySelectorAll('#help video').forEach(v=>v.pause())}
+function closeHelp(){if(history.state&&history.state.h)history.back();else hideHelp()}
+addEventListener('popstate',()=>{if($('help').style.display==='block')hideHelp()});
+async function vHas(src){try{return!!(await(await caches.open(VC)).match(uAbs(src)))}catch(e){return false}}
+async function vHydrate(){for(const d of document.querySelectorAll('.vid[data-src]')){
+ const has=await vHas(d.dataset.src),s=d.querySelector('.vs'),b=d.querySelector('.vb');
+ d.dataset.has=has?'1':'';
+ s.textContent=has?'✓ Film jest zapisany na tablecie. Działa bez internetu.':(navigator.onLine?'Film nie jest zapisany na tablecie.':'Film nie jest zapisany. Połącz się z internetem, żeby go pobrać.');
+ b.textContent=has?'Usuń z tabletu':'Pobierz film'}}
+async function vToggle(b){const d=b.closest('.vid');
+ if(d.dataset.has){try{await(await caches.open(VC)).delete(uAbs(d.dataset.src))}catch(e){}vHydrate()}else await vDl(d,b)}
+async function vDl(d,b){const u=uAbs(d.dataset.src),s=d.querySelector('.vs');
+ if(!navigator.onLine){alert('Do pobrania filmu potrzebny jest internet.');return}
+ b.disabled=true;
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+  const r=await fetch(u);if(r.status===404){s.textContent='Tego filmu jeszcze nie dodano do aplikacji.';b.disabled=false;return}if(!r.ok)throw 0;
+  const tot=+r.headers.get('Content-Length')||0,rd=r.body.getReader(),ch=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;
+   s.textContent='Pobieranie… '+(tot?Math.round(got/tot*100)+'%':Math.round(got/1048576)+' MB')}
+  const type=r.headers.get('Content-Type')||'video/mp4';
+  await(await caches.open(VC)).put(u,new Response(new Blob(ch,{type}),{headers:{'Content-Type':type,'Content-Length':String(got)}}));
+ }catch(e){s.textContent='Nie udało się pobrać. Spróbuj jeszcze raz.';b.disabled=false;return}
+ b.disabled=false;vHydrate()}
+async function vAll(){const l=$('vall');
+ if(!navigator.onLine){alert('Do pobrania filmów potrzebny jest internet.');return}
+ const L=[...document.querySelectorAll('.vid[data-src]')].filter(d=>!d.dataset.has);
+ if(!L.length){l.textContent='Wszystkie filmy są już na tablecie.';return}
+ for(let i=0;i<L.length;i++){l.textContent='Film '+(i+1)+' z '+L.length+'…';await vDl(L[i],L[i].querySelector('.vb'))}
+ l.textContent='Gotowe.'}
 function nav(i){const c=coords[i];const dest=c?c.join(','):encodeURIComponent(addr(data[i])||data[i][10]);
  window.open('https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+dest,'_blank','noopener')}
 function fill(i,c,v){while(data[i].length<=c)data[i].push('');data[i][c]=v}
