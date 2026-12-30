@@ -1,4 +1,4 @@
-const C="budynki-v3",V="budynki-video";
+const C="budynki-v5",V="budynki-video";
 const FILES=["./","./index.html","./manifest.json","./pomoc.js","./icon-192.png","./icon-512.png","./leaflet.js","./leaflet.css"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!==V).map(x=>caches.delete(x)))).then(()=>clients.claim()))});
