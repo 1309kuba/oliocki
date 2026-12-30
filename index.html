@@ -41,6 +41,10 @@ h1{font-size:20px;line-height:1.2;margin:0 8px 0 4px;font-weight:700;letter-spac
 .menu-pop{position:absolute;right:0;top:56px;min-width:250px;padding:6px;border-radius:20px;background:var(--g);border:1px solid var(--gb);box-shadow:inset 0 1px 0 var(--hl),0 14px 34px #0f192333;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-8px) scale(.96);transform-origin:top right;transition:opacity .18s,transform .28s cubic-bezier(.3,1.3,.5,1),visibility 0s .28s}
 .menu.open .menu-pop{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition-delay:0s}
 .menu-pop button{display:block;width:100%;text-align:left;border:0;background:none;padding:13px 14px;border-radius:14px;font-weight:500;cursor:pointer}
+.menu-pop .mi{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.sw{flex:none;position:relative;width:46px;height:28px;border-radius:14px;background:var(--line);transition:background .25s ease}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface,#fff);box-shadow:0 1px 3px #0003;transition:transform .3s cubic-bezier(.3,1.35,.5,1)}
+.sw.on{background:var(--z)}.sw.on::after{transform:translateX(18px)}
 .menu-pop button:active{background:var(--field)}
 
 #sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
@@ -193,6 +197,7 @@ body:has(.leaflet-popup) #legend{display:none}
   <span id="stat" class="pill"></span>
   <div id="menu" class="menu"><button class="btn" id="mbtn" onclick="toggleMenu(event)" aria-label="Więcej opcji" aria-expanded="false" style="width:46px;padding:0"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
    <div class="menu-pop">
+    <button class="mi" onclick="togglePrzed()"><span>Pokaż „Przed grudniem 2026”</span><i class="sw" id="swp"></i></button>
     <button onclick="menuDo(loadData,true)">Importuj z arkusza</button>
     <button onclick="menuDo(exportKml)">Eksport do Map Google</button>
     <button id="inst" style="display:none" onclick="menuDo(install)">Zainstaluj aplikację</button>
@@ -207,7 +212,7 @@ body:has(.leaflet-popup) #legend{display:none}
  <div class="hs-body" id="hsb"></div></div></div>
 <div id="msg">Wczytywanie danych…</div>
 <div id="list" class="show"></div>
-<div id="mapwrap"><div id="mapbox"></div><div id="legend"><div><i style="background:var(--n)"></i>Do sprawdzenia</div><div><i style="background:var(--w)"></i>Do weryfikacji</div><div><i style="background:var(--z)"></i>Zakwalifikowany</div><div><i style="background:var(--o)"></i>Odrzucony</div><label class="lg"><input type="checkbox" id="nt" onchange="toggleNotes(this.checked)">Pokaż uwagi na mapie</label></div></div>
+<div id="mapwrap"><div id="mapbox"></div><div id="legend"><div><i style="background:var(--n)"></i>Do sprawdzenia</div><div><i style="background:var(--w)"></i>W trakcie realizacji</div><div><i style="background:var(--z)"></i>Zakwalifikowany</div><div><i style="background:var(--o)"></i>Odrzucony</div><label class="lg"><input type="checkbox" id="nt" onchange="toggleNotes(this.checked)">Pokaż uwagi na mapie</label></div></div>
 <script>
 /* === KONFIGURACJA === */
 const SCRIPT_URL="https://script.google.com/macros/s/AKfycbwKWEQNE4ddh5R5Gj3gXjR4vG3OTr0mJjYmx-EgCM_t1KpMUItp8o-xSYzboQrW_Uk0Ag/exec";
@@ -260,18 +265,19 @@ function dist(a,b){const t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]);
 function locate(){navigator.geolocation.getCurrentPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];render();if(mode==='map')map.setView(pos,15)},()=>alert('Brak dostępu do lokalizacji'),{enableHighAccuracy:true})}
 const st=s=>{s=String(s||'').trim().toLowerCase();return s.startsWith('zakwal')?'z':s.startsWith('odrz')?'o':(s.startsWith('do weryf')||s.startsWith('w trakcie'))?'w':s?'x':'n'};
 const isPrzed=r=>/przed grudniem 2026/i.test(String(r[11]));
+const kind=r=>{const b=st(r[12]);return b==='n'&&((!isPrzed(r)&&String(r[11]||'').trim())||String(r[13]||'').trim()||String(r[14]||'').trim())?'w':b};
 const addr=r=>{const t=[r[2],r[3]].map(x=>String(x).trim()).filter(Boolean).join(' ');return t||String(r[1]).trim()};
 function summary(){let z=0,o=0,n=0,m=0,w=0;
- for(let i=1;i<data.length;i++){if(!coords[i])continue;const r=data[i],t=st(r[12]);
+ for(let i=1;i<data.length;i++){if(!coords[i])continue;const r=data[i],t=kind(r);if(!showPrzed&&isPrzed(r))continue;
   if(t==='z'){z++;if(String(r[15]||'').trim()!==''||String(r[16]).toUpperCase()==='TAK')m++}else if(t==='o')o++;else if(t==='n')n++;else if(t==='w')w++}
  const c=(k,col,num,lab)=>`<button class="chip${flt===k?' on':''}" aria-pressed="${flt===k}" onclick="setFlt('${k}')"><i style="background:${col}"></i><b>${num}</b><span>${lab}</span></button>`;
- $('sum').innerHTML=c('n','var(--n)',n,'Do sprawdzenia')+c('w','var(--w)',w,'Do weryfikacji')+c('z','var(--z)',z,'Zakwalifikowane')+c('o','var(--o)',o,'Odrzucone')
+ $('sum').innerHTML=c('n','var(--n)',n,'Do sprawdzenia')+c('w','var(--w)',w,'W trakcie realizacji')+c('z','var(--z)',z,'Zakwalifikowane')+c('o','var(--o)',o,'Odrzucone')
   +`<div class="prog"><div class="pt"><span>Oznakowane OLiOC</span><b>${m}</b><span>z ${z}</span></div><div class="bar"><div style="width:${z?Math.round(m/z*100):0}%"></div></div></div>`;
 }
 function render(){
  if(!data.length)return;summary();const q=$('q').value.toLowerCase();let items=[];
- for(let i=1;i<data.length;i++){const r=data[i];if(!coords[i])continue;
-  const a=addr(r)||String(r[10]||''),s=st(r[12]);
+ for(let i=1;i<data.length;i++){const r=data[i];if(!coords[i])continue;if(!showPrzed&&isPrzed(r))continue;
+  const a=addr(r)||String(r[10]||''),s=kind(r);
   if(flt!=='all'&&s!==flt)continue;
   if(q&&!(a+' '+r[1]+' '+r[10]).toLowerCase().includes(q))continue;
   items.push({i,a,s,d:pos&&coords[i]?dist(pos,coords[i]):null})}
@@ -279,19 +285,19 @@ function render(){
  if(mode==='map')renderMap(items);
  else $('list').innerHTML=items.length?items.slice(0,lim).map(card).join('')+(items.length>lim?`<button class="btn more" onclick="more()">Pokaż więcej (${items.length-lim})</button>`:''):'<p class="empty">Brak adresów dla tego filtra. Wyczyść wyszukiwanie albo wybierz inny status.</p>'}
 const ICON_NAV='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>';
-const SL={n:'Do sprawdzenia',w:'Do weryfikacji',z:'Zakwalifikowany',o:'Odrzucony'};
-function card({i,a,s,d}){const r=data[i],t=st(r[12]),przed=isPrzed(r);
+const SL={n:'Do sprawdzenia',w:'W trakcie realizacji',z:'Zakwalifikowany',o:'Odrzucony'};
+function card({i,a,s,d}){const r=data[i],t=kind(r),przed=isPrzed(r);
  const label=SL[t]||String(r[12]);
- const showForm=t==='n'&&!przed,showOli=t==='z'||(przed&&t!=='o'&&t!=='w');
+ const showForm=(t==='n'||t==='w')&&!przed,showOli=t==='z'||(przed&&t!=='o'&&t!=='w');
  let h=`<article class="card c-${t}"><h3>${esc(a||'Adres bez nazwy')}</h3>
  <div class="ch-meta"><span class="st">${esc(label)}</span>${d!=null?`<span class="dist">${d.toFixed(1).replace('.',',')} km</span>`:''}</div>`;
  if(przed)h+=`<p class="note">Sprawdzony przed grudniem 2026. Zaznacz tylko oznakowanie OLiOC.</p>`;
  if(!addr(r))h+=`<label class="f"><span>Pełny adres</span><input value="${esc(r[10]||'')}" onchange="saveK(${i},this.value)"></label>`;
  h+=`<button class="btn primary" onclick="nav(${i})">${ICON_NAV}Nawiguj</button>`;
- const N=String(r[13]||'').trim(),hasRev=(t==='z'||t==='o'||t==='w')&&(N||String(r[14]).trim()||(!przed&&String(r[11]).trim()));
+ const N=String(r[13]||'').trim(),hasRev=(t==='z'||t==='o')&&(N||String(r[14]).trim()||(!przed&&String(r[11]).trim()));
  if(hasRev&&ed===i&&!przed)h+=`<div class="form"><div class="grid2">
   <label class="f"><span>Data sprawdzenia</span><input type="date" id="d${i}" value="${toIso(r[11])}"></label>
-  <label class="f"><span>Status</span><select id="s${i}"><option value="DO WERYFIKACJI"${t==='w'?' selected':''}>DO WERYFIKACJI</option><option value="ZAKWALIFIKOWANY"${t==='z'?' selected':''}>ZAKWALIFIKOWANY</option><option value="ODRZUCONY"${t==='o'?' selected':''}>ODRZUCONY</option></select></label></div>
+  <label class="f"><span>Status</span><select id="s${i}"><option value="ZAKWALIFIKOWANY"${t==='z'?' selected':''}>ZAKWALIFIKOWANY</option><option value="ODRZUCONY"${t==='o'?' selected':''}>ODRZUCONY</option></select></label></div>
   <label class="f"><span>Uwagi / przyczyna odrzucenia</span><textarea id="n${i}" rows="3">${esc(r[13]||'')}</textarea></label>
   <label class="f"><span>Imię i nazwisko sprawdzającego</span><input id="o${i}" autocomplete="off" value="${esc(r[14]||'')}"></label>
   <div class="grid2"><button class="btn" onclick="edit(null)">Anuluj</button><button class="btn primary" onclick="saveEdit(${i})">Zapisz zmiany</button></div></div>`;
@@ -301,10 +307,10 @@ function card({i,a,s,d}){const r=data[i],t=st(r[12]),przed=isPrzed(r);
   ${N?`<div class="kv"><span>Uwagi</span><p class="nbox">${esc(N)}</p></div>`:''}
   ${!przed?`<button class="btn" onclick="edit(${i})">Edytuj wpis</button>`:''}</div>`;
  if(showForm)h+=`<div class="form"><div class="grid2">
-  <label class="f"><span>Data sprawdzenia</span><input type="date" id="d${i}" value="${iso()}"></label>
-  <label class="f"><span>Status</span><select id="s${i}"><option value="" selected>Wybierz</option><option>DO WERYFIKACJI</option><option>ZAKWALIFIKOWANY</option><option>ODRZUCONY</option></select></label></div>
-  <label class="f"><span>Uwagi / przyczyna odrzucenia</span><textarea id="n${i}" rows="2"></textarea></label>
-  <label class="f"><span>Imię i nazwisko sprawdzającego</span><input id="o${i}" autocomplete="off"></label>
+  <label class="f"><span>Data sprawdzenia</span><input type="date" id="d${i}" value="${String(r[11]).trim()?toIso(r[11]):iso()}"></label>
+  <label class="f"><span>Status</span><select id="s${i}">${t==='n'?'<option value="" selected>Wybierz</option>':''}<option value="W"${t==='w'?' selected':''}>W TRAKCIE REALIZACJI</option><option>ZAKWALIFIKOWANY</option><option>ODRZUCONY</option></select></label></div>
+  <label class="f"><span>Uwagi / przyczyna odrzucenia</span><textarea id="n${i}" rows="2">${esc(r[13]||'')}</textarea></label>
+  <label class="f"><span>Imię i nazwisko sprawdzającego</span><input id="o${i}" autocomplete="off" value="${esc(r[14]||'')}"></label>
   <button class="btn primary" onclick="saveNew(${i})">Zapisz</button></div>`;
  if(showOli){const yes=String(r[15]||'').trim()!==''||String(r[16]).toUpperCase()==='TAK',no=!yes&&String(r[16]).toUpperCase()==='NIE';
   h+=`<div class="oli"><span>Czy budynek został oznakowany OLiOC?</span>
@@ -312,6 +318,8 @@ function card({i,a,s,d}){const r=data[i],t=st(r[12]),przed=isPrzed(r);
   ${r[15]?`<p class="dt">Data oznakowania: ${esc(r[15])}</p>`:''}</div>`}
  return h+'</article>'}
 
+let showPrzed=localStorage.sp==='1';
+function togglePrzed(){showPrzed=!showPrzed;localStorage.sp=showPrzed?'1':'0';$('swp').classList.toggle('on',showPrzed);lim=60;if(mode==='map')fitted=false;render()}
 let hc=localStorage.hc===undefined?innerWidth<700:localStorage.hc==='1',mode='list',map=null,layer=null,fitted=false,ed=null,keep=null,mk={},showNotes=localStorage.nt==='1';
 const PINC={n:'#2563EB',z:'#15803D',o:'#C62828',x:'#8A949E',w:'#EAB308'};
 function pin(c){return L.divIcon({className:'',html:`<svg width="30" height="40" viewBox="0 0 30 40"><path d="M15 0C6.7 0 0 6.7 0 15c0 11 15 25 15 25s15-14 15-25C30 6.7 23.3 0 15 0z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5.5" fill="#fff"/></svg>`,iconSize:[30,40],iconAnchor:[15,40],popupAnchor:[0,-36]})}
@@ -326,7 +334,7 @@ function setMode(m){mode=m;document.body.classList.toggle('mapmode',m==='map');a
  const el=m==='map'?$('mapwrap'):$('list');el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
  if(map)map.invalidateSize();render()}
 function renderMap(items){layer.clearLayers();mk={};const b=[];
- items.forEach(it=>{const r=data[it.i],t=st(r[12]),nt=String(r[13]||'').trim();
+ items.forEach(it=>{const r=data[it.i],t=kind(r),nt=String(r[13]||'').trim();
   const m=L.marker(coords[it.i],{icon:pin(PINC[t]||PINC.x)}).bindPopup(()=>card(it),{maxWidth:340,maxHeight:380,autoPanPaddingTopLeft:[16,hh()],autoPanPaddingBottomRight:[16,24]}).addTo(layer);
   if(nt&&(t==='z'||t==='o'||t==='w'))m.bindTooltip(esc(nt.length>90?nt.slice(0,90)+'…':nt),{permanent:showNotes,direction:'right',offset:[14,-20],className:'ntip'});
   mk[it.i]=m;b.push(coords[it.i])});
@@ -338,10 +346,10 @@ addEventListener('resize',sizeMap);
 function exportKml(){
  if(!data.length){alert('Brak danych');return}
  const x=v=>String(v==null?'':v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
- const ic={n:'blu',w:'ylw',z:'grn',o:'red'},nm={n:'Do sprawdzenia',z:'ZAKWALIFIKOWANY',o:'ODRZUCONY',w:'DO WERYFIKACJI'};
+ const ic={n:'blu',w:'ylw',z:'grn',o:'red'},nm={n:'Do sprawdzenia',z:'ZAKWALIFIKOWANY',o:'ODRZUCONY',w:'W TRAKCIE REALIZACJI'};
  let o='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Kontrola budynków</name>';
  for(const t in ic)o+=`<Style id="${t}"><IconStyle><Icon><href>http://maps.google.com/mapfiles/kml/paddle/${ic[t]}-circle.png</href></Icon></IconStyle></Style>`;
- for(let i=1;i<data.length;i++){if(!coords[i])continue;const r=data[i],t=ic[st(r[12])]?st(r[12]):'n';
+ for(let i=1;i<data.length;i++){if(!coords[i])continue;const r=data[i],t=ic[kind(r)]?kind(r):'n';
   const a=addr(r)||String(r[10]||'');
   const oli=(String(r[15]||'').trim()!==''||String(r[16]).toUpperCase()==='TAK')?'TAK, '+r[15]:(String(r[16]).toUpperCase()==='NIE'?'NIE':'');
   const desc=`Status: ${nm[t]}\nData sprawdzenia: ${r[11]||''}\nUwagi: ${r[13]||''}\nSprawdzający: ${r[14]||''}\nOznakowany OLiOC: ${oli}`;
@@ -416,7 +424,9 @@ function saveEdit(i){const who=$('o'+i).value.trim(),d=$('d'+i).value,sv=$('s'+i
  if(sv==='ODRZUCONY'&&(String(data[i][15]||'').trim()||String(data[i][16]||'').trim())){fill(i,15,'');fill(i,16,'');enqueue(i,15,16)}
  ed=null;keep=i;render()}
 function saveNew(i){const who=$('o'+i).value.trim(),d=$('d'+i).value;
- if(!$('s'+i).value){alert('Wybierz status');return}
+ const sv=$('s'+i).value;if(!sv){alert('Wybierz status');return}
+ if(sv==='W'){const n=$('n'+i).value.trim();if(!n&&!who){alert('Wpisz uwagi lub imię i nazwisko, żeby zapisać dotychczasowe dane');return}
+  fill(i,11,d?isoToPl(d):'');fill(i,12,'');fill(i,13,n);fill(i,14,who);enqueue(i,11,14);keep=i;render();return}
  if(!d||!who){alert('Uzupełnij datę i imię i nazwisko');return}
  fill(i,11,isoToPl(d));fill(i,12,$('s'+i).value);fill(i,13,$('n'+i).value);fill(i,14,who);
  enqueue(i,11,14);keep=i;render()}
@@ -425,7 +435,7 @@ function mark(i,v){const r=data[i],yes=String(r[15]||'').trim()!==''||String(r[1
  fill(i,15,v==='TAK'?today():'');fill(i,16,v);enqueue(i,15,16);keep=i;render()}
 try{setData(JSON.parse(localStorage.db||'[]'));queue=JSON.parse(localStorage.q||'[]')}catch(e){}
 if(data.length){$('msg').style.display='none';render()}else $('msg').textContent='Brak danych – połącz z internetem i naciśnij „Importuj z arkusza”.';
-if($('nt'))$('nt').checked=showNotes;setHH();if(window.ResizeObserver)new ResizeObserver(()=>{setHH();sizeMap()}).observe(document.querySelector('header'));ui();loadData();if(location.hash==='#mapa')setMode('map');
+if($('nt'))$('nt').checked=showNotes;$('swp').classList.toggle('on',showPrzed);setHH();if(window.ResizeObserver)new ResizeObserver(()=>{setHH();sizeMap()}).observe(document.querySelector('header'));ui();loadData();if(location.hash==='#mapa')setMode('map');
 addEventListener('online',()=>{ui();loadData()});addEventListener('offline',ui);
 setInterval(sync,30000);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('inst').style.display=''});
